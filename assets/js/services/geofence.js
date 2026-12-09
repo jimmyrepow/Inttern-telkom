@@ -37,6 +37,9 @@ export function getGeofence() {
   const maxAccuracy = maxAccuracySetting && maxAccuracySetting > 0 ? maxAccuracySetting : 100;
   const radiusEnabled = radius !== null && radius > 0;
   const configured = radiusEnabled && officeLat !== null && officeLng !== null;
+  const bypassed =
+    String((state.user && state.user.role) || "").toLowerCase() === "intern" &&
+    state.user.enforce_geofence === false;
   const ready = state.locationStatus === "ready" && Boolean(state.currentLocation);
   const hasLocation =
     Number.isFinite(Number(state.currentLat)) && Number.isFinite(Number(state.currentLng));
@@ -50,12 +53,13 @@ export function getGeofence() {
     !configured || (accuracy !== null && accuracy > 0 && accuracy <= maxAccuracy);
 
   let allowed = ready;
-  if (radiusEnabled) {
+  if (radiusEnabled && !bypassed) {
     allowed = ready && configured && hasLocation && inside && accuracyOk;
   }
 
   return {
     radiusEnabled,
+    bypassed,
     configured,
     radius,
     maxAccuracy,
@@ -73,6 +77,7 @@ export function getGeofence() {
 
 export function geofenceReason(geofence) {
   const geo = geofence || getGeofence();
+  if (geo.bypassed) return "";
   if (!geo.radiusEnabled) return "";
   if (!geo.configured) {
     return "Radius absensi aktif, tetapi koordinat kantor belum lengkap. Hubungi admin.";

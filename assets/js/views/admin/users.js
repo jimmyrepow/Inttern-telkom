@@ -343,7 +343,25 @@ function openUserDialog(context, userId) {
                     <input id="${dialogId}-end" class="form-control rounded-3" type="date" value="${editing && user.internship_end ? esc(user.internship_end) : ""}" />
                   </div>
                 </div>
-                <div class="form-text">Data ini tampil pada profil peserta dan laporan.</div>
+                <div class="form-text mb-3">Data ini tampil pada profil peserta dan laporan.</div>
+                <div class="border rounded-3 p-3">
+                  <div class="small fw-semibold mb-2">Jadwal dan lokasi absensi</div>
+                  <div class="form-check mb-2">
+                    <input id="${dialogId}-enforce-geofence" class="form-check-input" type="checkbox" ${!editing || user.enforce_geofence !== false ? "checked" : ""} />
+                    <label class="form-check-label small" for="${dialogId}-enforce-geofence">Batasi absensi ke radius kantor</label>
+                    <div class="form-text">Matikan untuk intern yang bertugas di luar daerah. GPS tetap dicatat, tetapi jarak dari kantor tidak menjadi penghalang.</div>
+                  </div>
+                  <div class="small text-secondary mb-1">Hari kerja tambahan</div>
+                  <div class="form-check form-check-inline">
+                    <input id="${dialogId}-works-saturday" class="form-check-input" type="checkbox" ${editing && user.works_saturday ? "checked" : ""} />
+                    <label class="form-check-label small" for="${dialogId}-works-saturday">Sabtu</label>
+                  </div>
+                  <div class="form-check form-check-inline">
+                    <input id="${dialogId}-works-sunday" class="form-check-input" type="checkbox" ${editing && user.works_sunday ? "checked" : ""} />
+                    <label class="form-check-label small" for="${dialogId}-works-sunday">Minggu</label>
+                  </div>
+                  <div class="form-text">Kosongkan jika intern hanya bekerja Senin–Jumat. Pengaturan berlaku hanya untuk peserta ini.</div>
+                </div>
               </div>
               <div class="alert alert-danger small py-2 px-3 mt-3 mb-0 d-none" data-error role="alert" aria-live="polite"></div>
             </div>
@@ -368,6 +386,9 @@ function openUserDialog(context, userId) {
   const mentorInput = element.querySelector("#" + dialogId + "-mentor");
   const startInput = element.querySelector("#" + dialogId + "-start");
   const endInput = element.querySelector("#" + dialogId + "-end");
+  const enforceGeofenceInput = element.querySelector("#" + dialogId + "-enforce-geofence");
+  const worksSaturdayInput = element.querySelector("#" + dialogId + "-works-saturday");
+  const worksSundayInput = element.querySelector("#" + dialogId + "-works-sunday");
   const submit = element.querySelector('button[type="submit"]');
   const toggle = element.querySelector("[data-toggle-password]");
   const errorBox = element.querySelector("[data-error]");
@@ -449,6 +470,15 @@ function openUserDialog(context, userId) {
       endInput.focus();
       return;
     }
+    const policySummary = role === "intern"
+      ? " Radius kantor " +
+        (enforceGeofenceInput.checked ? "tetap diwajibkan" : "tidak diwajibkan") +
+        "; jadwal akhir pekan " +
+        [worksSaturdayInput.checked ? "Sabtu" : "", worksSundayInput.checked ? "Minggu" : ""]
+          .filter(Boolean)
+          .join(" dan ") +
+        (worksSaturdayInput.checked || worksSundayInput.checked ? " diaktifkan." : " tidak diaktifkan.")
+      : "";
 
     const confirmed = await confirmDialog({
       title: editing ? "Simpan perubahan akun?" : "Tambah peserta baru?",
@@ -463,7 +493,9 @@ function openUserDialog(context, userId) {
       confirmLabel: editing ? "Simpan perubahan" : "Tambah peserta",
       tone: "primary",
       secondMessage:
-        "Periksa kembali nama, username, role, dan status aktif. Perubahan akun langsung berlaku setelah disimpan."
+        "Periksa kembali nama, username, role, dan status aktif." +
+        policySummary +
+        " Perubahan akun langsung berlaku setelah disimpan."
     });
     if (!confirmed) return;
 
@@ -495,7 +527,10 @@ function openUserDialog(context, userId) {
               p_division: division,
               p_mentor: mentor,
               p_internship_start: internshipStart || null,
-              p_internship_end: internshipEnd || null
+              p_internship_end: internshipEnd || null,
+              p_enforce_geofence: enforceGeofenceInput.checked,
+              p_works_saturday: worksSaturdayInput.checked,
+              p_works_sunday: worksSundayInput.checked
             });
           } catch (profileError) {
             profileWarning =

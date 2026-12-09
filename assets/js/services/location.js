@@ -24,6 +24,9 @@ export function isLocationFresh() {
 function geofenceDetail() {
   const geo = getGeofence();
   if (!state.currentLocation) return "";
+  if (geo.bypassed) {
+    return '<div class="small text-success fw-semibold mt-1">Lokasi GPS tercatat; batas radius kantor tidak diterapkan untuk akun ini.</div>';
+  }
   if (!geo.radiusEnabled) {
     return '<div class="small text-secondary mt-1">Radius absensi belum diatur admin.</div>';
   }
@@ -97,9 +100,9 @@ export function updateLocationUi() {
         : state.locationStatus === "error"
           ? "Gagal"
           : isLocationReady()
-            ? geo.radiusEnabled && !geo.inside
+            ? geo.radiusEnabled && !geo.bypassed && !geo.inside
               ? "Di luar"
-              : geo.radiusEnabled && !geo.accuracyOk
+              : geo.radiusEnabled && !geo.bypassed && !geo.accuracyOk
                 ? "Akurasi"
                 : "Aktif"
             : "Belum";

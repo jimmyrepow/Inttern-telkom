@@ -25,6 +25,16 @@ export function isWorkdayDate(value) {
   return !isWeekendDate(value);
 }
 
+export function isUserWorkdayDate(value, user) {
+  if (!isWeekendDate(value)) return true;
+  const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return false;
+  const day = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).getDay();
+  return day === 6
+    ? Boolean(user && user.works_saturday)
+    : Boolean(user && user.works_sunday);
+}
+
 export function formatDateTime(value) {
   if (!value) return "-";
   try {

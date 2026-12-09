@@ -2,7 +2,13 @@ import { state } from "../core/store.js";
 import { rpc, handleError, sb } from "../core/api.js";
 import { PHOTO_BUCKET } from "../core/config.js";
 import { esc, toast, withBusy, confirmDialog } from "../lib/dom.js";
-import { getTodayDate, shortTime, statusBadge, formatMonth, isWorkdayDate } from "../lib/format.js";
+import {
+  getTodayDate,
+  shortTime,
+  statusBadge,
+  formatMonth,
+  isUserWorkdayDate
+} from "../lib/format.js";
 import { statCard, renderPhoto } from "../lib/render.js";
 import {
   renderSelfiePreview,
@@ -58,6 +64,7 @@ function geofenceAllowsAttendance() {
 
 function geofenceBlockedLabel() {
   const geo = getGeofence();
+  if (geo.bypassed) return "";
   if (!geo.radiusEnabled) return "";
   if (!geo.configured) return "Radius Belum Diatur";
   if (!geo.accuracyOk) return "Akurasi GPS Rendah";
@@ -95,7 +102,7 @@ function attendanceSnapshot() {
 
   return {
     today,
-    isWorkday: isWorkdayDate(today),
+    isWorkday: isUserWorkdayDate(today, state.user),
     existing,
     hasIn: Boolean(existing && existing.check_in),
     hasOut: Boolean(existing && existing.check_out),
@@ -121,7 +128,7 @@ function attendanceHint(snapshot) {
   }
   if (!snapshot.isWorkday) {
     return {
-      text: "Hari ini akhir pekan. Absensi hanya tersedia Senin-Jumat.",
+      text: "Hari ini tidak termasuk jadwal kerja akun Anda. Hubungi admin jika jadwal perlu diubah.",
       tone: "muted"
     };
   }
@@ -384,19 +391,20 @@ function renderAbsenView(history) {
   const lateLimit = snapshot.lateLimit;
   const timezone = snapshot.timezone;
   const recent = history.slice(0, 6);
+  const locationGeo = getGeofence();
   const locationLabel =
     state.locationStatus === "loading"
       ? "Mendeteksi"
       : state.locationStatus === "error"
         ? "Gagal"
         : isLocationReady()
-          ? !getGeofence().radiusEnabled
+          ? !locationGeo.radiusEnabled || locationGeo.bypassed
             ? "Aktif"
-            : !getGeofence().configured
+            : !locationGeo.configured
               ? "Belum diatur"
-              : !getGeofence().inside
+              : !locationGeo.inside
                 ? "Di luar"
-                : !getGeofence().accuracyOk
+                : !locationGeo.accuracyOk
                   ? "Akurasi"
                   : "Aktif"
           : "Belum";
@@ -428,7 +436,7 @@ function renderAbsenView(history) {
               <span class="badge badge-soft rounded-pill px-3 py-2">${esc(today)}</span>
             </div>
             ${hasIn && hasOut ? '<div class="alert alert-success small">Absensi hari ini sudah lengkap. Terima kasih.</div>' : ""}
-            ${!isWorkday ? '<div class="alert alert-warning small">Hari ini akhir pekan. Absensi hanya tersedia Senin-Jumat.</div>' : ""}
+            ${!isWorkday ? '<div class="alert alert-warning small">Hari ini bukan jadwal kerja akun Anda. Hubungi admin jika jadwal Sabtu/Minggu perlu diaktifkan.</div>' : ""}
             <div class="location-box mb-3">
               <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
                 <strong class="small">Lokasi GPS</strong>
@@ -733,7 +741,7 @@ async function handleAttendanceSubmit(type, button, refresh) {
     return;
   }
   if (!snapshot.isWorkday) {
-    toast("Hari ini akhir pekan. Absensi hanya tersedia Senin-Jumat.", "warning");
+    toast("Hari ini bukan jadwal kerja akun Anda. Hubungi admin jika jadwal Sabtu/Minggu perlu diaktifkan.", "warning");
     return;
   }
   if (type === "check-in" && snapshot.hasIn) {
@@ -770,7 +778,7 @@ async function handleAttendanceSubmit(type, button, refresh) {
     return;
   }
 
-  const geofenceSummary = geofence.radiusEnabled
+  const geofenceSummary = geofence.radiusEnabled && !geofence.bypassed
     ? " Jarak " +
       formatDistance(geofence.distance) +
       " dari kantor (radius " +

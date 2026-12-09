@@ -222,6 +222,12 @@ absensi admin tidak muncul di rekap peserta, statistik kehadiran hanya
 menghitung peserta, dan leaderboard hanya untuk peserta magang. Admin tetap
 bisa melihat semua akun (termasuk admin lain) untuk keperluan manajemen,
 approved/absensi peserta, dan export Excel.
+Migrasi `0025_intern_attendance_policies.sql` menambahkan aturan absensi per
+intern: admin dapat mematikan pembatasan radius kantor untuk intern yang bertugas
+di luar daerah, serta mengaktifkan Sabtu dan/atau Minggu sebagai hari kerja.
+Secara default radius tetap diwajibkan dan akhir pekan tetap libur. Aturan ini
+diatur melalui **Peserta > Edit > Jadwal dan lokasi absensi**, lalu ditegakkan
+oleh database serta dipakai untuk status absensi dan statistik hari ini.
 Jika koneksi dari komputer tidak tersedia, buka SQL Editor di dashboard database,
 lalu jalankan isi file migrasi terbaru yang belum diterapkan secara berurutan.
 Setelah itu muat ulang aplikasi agar RPC baru terdeteksi.
@@ -397,7 +403,8 @@ peserta, statistik kehadiran, maupun leaderboard.
     Perubahan dicatat di log.
   - Tambah/edit peserta lewat modal, reset password, aktif/nonaktifkan akun,
     pencarian, filter role, dan pagination daftar peserta. Modal juga mengelola
-    profil magang: divisi, mentor, tanggal mulai, dan tanggal selesai.
+    profil magang: divisi, mentor, tanggal mulai/selesai, pengecualian radius
+    kantor, serta jadwal kerja Sabtu dan Minggu per intern.
   - Persetujuan izin/sakit/cuti dan koreksi absensi dengan catatan admin.
   - Pengumuman dan agenda (info, penting, agenda) dengan status aktif/nonaktif.
   - Analitik tren: kehadiran harian, proporsi tepat waktu, tren enam bulan,
