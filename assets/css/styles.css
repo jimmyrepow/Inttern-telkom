@@ -1966,6 +1966,21 @@ body.sidebar-locked {
    Avatar, pagination, achievement, dan modal peserta
    ========================================================= */
 
+.modal-dialog-scrollable > .modal-content > form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modal-dialog-scrollable > .modal-content > form > .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .avatar.avatar-sm {
   width: 34px;
   height: 34px;
