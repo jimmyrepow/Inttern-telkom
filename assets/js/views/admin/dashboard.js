@@ -1,7 +1,7 @@
 import { state } from "../../core/store.js";
 import { rpc, handleError } from "../../core/api.js";
 import { esc, toast, withBusy, confirmDialog, attendanceEditDialog } from "../../lib/dom.js";
-import { getTodayDate, shortTime, statusBadge } from "../../lib/format.js";
+import { getTodayDate, shortTime, statusBadge, isActiveUser, isUserWorkdayDate } from "../../lib/format.js";
 import { statCard, renderPhoto, renderLocation } from "../../lib/render.js";
 import { renderAvatar } from "../../lib/avatar.js";
 import { paginate, renderPagination } from "../../lib/pagination.js";
@@ -28,7 +28,87 @@ export function renderAdminDashboard() {
       ${statCard("Belum absen", stats.isWorkday === false ? "Libur" : stats.absent)}
     </div>
     ${renderAdminInsight(stats)}
+    ${renderMissingAttendance()}
     ${renderAdminAttendanceTab()}
+  `;
+}
+
+function missingAttendanceList() {
+  const today = (state.stats && state.stats.today) || getTodayDate();
+  const presentIds = new Set(
+    (state.attendance || [])
+      .filter((row) => String(row.date) === String(today) && Boolean(row.check_in))
+      .map((row) => String(row.user_id))
+  );
+  const approvedLeaveIds = new Set(
+    (state.leaves || [])
+      .filter(
+        (row) =>
+          String(row.status || "").toLowerCase() === "approved" &&
+          String(row.start_date || "") <= String(today) &&
+          String(row.end_date || "") >= String(today)
+      )
+      .map((row) => String(row.user_id))
+  );
+  return (state.users || [])
+    .filter((user) => String(user.role || "intern").toLowerCase() === "intern")
+    .filter((user) => isActiveUser(user))
+    .filter((user) => isUserWorkdayDate(today, user))
+    .filter((user) => !presentIds.has(String(user.id)))
+    .map((user) => ({
+      user,
+      onLeave: approvedLeaveIds.has(String(user.id))
+    }))
+    .sort((a, b) => {
+      if (a.onLeave !== b.onLeave) return a.onLeave ? 1 : -1;
+      return String(a.user.name || "").localeCompare(String(b.user.name || ""), "id");
+    });
+}
+
+function renderMissingAttendance() {
+  const stats = state.stats || {};
+  if (stats.isWorkday === false) return "";
+  const items = missingAttendanceList();
+  if (!items.length) {
+    return `
+      <div class="card rounded-4 border-0 shadow-sm mb-4">
+        <div class="card-body p-3 p-md-4">
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <div>
+              <h2 class="h6 fw-bold mb-1">Belum absen hari ini</h2>
+              <div class="small text-secondary">Semua peserta yang dijadwalkan sudah absen atau tercatat izin/cuti.</div>
+            </div>
+            <span class="badge bg-success rounded-pill px-3 py-2">Lengkap</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="card rounded-4 border-0 shadow-sm mb-4">
+      <div class="card-body p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+          <div>
+            <h2 class="h6 fw-bold mb-1">Belum absen hari ini</h2>
+            <div class="small text-secondary">Daftar peserta yang dijadwalkan hari ini dan belum melakukan absen masuk.</div>
+          </div>
+          <span class="badge bg-warning text-dark rounded-pill px-3 py-2">${items.filter((i) => !i.onLeave).length} belum</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          ${items
+            .map(
+              (item) => `
+                <div class="d-inline-flex align-items-center gap-2 border rounded-pill px-2 py-1 bg-light">
+                  ${renderAvatar(item.user, "avatar-xs")}
+                  <span class="small fw-semibold">${esc(item.user.name || item.user.username || "-")}</span>
+                  ${item.onLeave ? '<span class="badge bg-info text-dark rounded-pill">Izin/Cuti</span>' : '<span class="badge bg-secondary rounded-pill">Belum</span>'}
+                </div>
+              `
+            )
+            .join("")}
+        </div>
+      </div>
+    </div>
   `;
 }
 
@@ -52,6 +132,7 @@ function renderAdminInsight(stats) {
   const present = Number(stats.totalAttendanceToday) || 0;
   const onTime = Number(stats.onTime) || 0;
   const late = Number(stats.late) || 0;
+  const onLeave = Number(stats.onLeave) || 0;
   const absent = Number(stats.absent) || 0;
   const rate = total ? Math.round((present / total) * 100) : 0;
   const onTimeRate = present ? Math.round((onTime / present) * 100) : 0;
@@ -81,6 +162,7 @@ function renderAdminInsight(stats) {
               <span class="insight-chip is-success"><i class="bi bi-check2-circle"></i><strong>${onTime}</strong> tepat waktu (${onTimeRate}%)</span>
               <span class="insight-chip is-warning"><i class="bi bi-clock-history"></i><strong>${late}</strong> telat</span>
               <span class="insight-chip"><i class="bi bi-person-dash"></i><strong>${absent}</strong> belum absen</span>
+              ${onLeave ? `<span class="insight-chip is-info"><i class="bi bi-calendar2-x"></i><strong>${onLeave}</strong> izin/cuti</span>` : ""}
             </div>
           </div>
         </div>

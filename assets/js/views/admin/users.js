@@ -346,6 +346,17 @@ function openUserDialog(context, userId) {
                 <div class="form-text mb-3">Data ini tampil pada profil peserta dan laporan.</div>
                 <div class="border rounded-3 p-3">
                   <div class="small fw-semibold mb-2">Jadwal dan lokasi absensi</div>
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold mb-1" for="${dialogId}-late-limit">Batas masuk (opsional)</label>
+                      <input id="${dialogId}-late-limit" class="form-control form-control-sm rounded-3" type="time" value="${editing && user.custom_late_limit ? esc(String(user.custom_late_limit).slice(0, 5)) : ""}" />
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small fw-semibold mb-1" for="${dialogId}-checkout-limit">Mulai pulang (opsional)</label>
+                      <input id="${dialogId}-checkout-limit" class="form-control form-control-sm rounded-3" type="time" value="${editing && user.custom_checkout_limit ? esc(String(user.custom_checkout_limit).slice(0, 5)) : ""}" />
+                    </div>
+                  </div>
+                  <div class="form-text mb-2">Kosongkan untuk mengikuti jam default global (${esc((state.settings && state.settings.late_limit) || "08:15")} / ${esc((state.settings && state.settings.checkout_limit) || "17:00")}). Berlaku hanya untuk peserta ini.</div>
                   <div class="form-check mb-2">
                     <input id="${dialogId}-enforce-geofence" class="form-check-input" type="checkbox" ${!editing || user.enforce_geofence !== false ? "checked" : ""} />
                     <label class="form-check-label small" for="${dialogId}-enforce-geofence">Batasi absensi ke radius kantor</label>
@@ -389,6 +400,8 @@ function openUserDialog(context, userId) {
   const enforceGeofenceInput = element.querySelector("#" + dialogId + "-enforce-geofence");
   const worksSaturdayInput = element.querySelector("#" + dialogId + "-works-saturday");
   const worksSundayInput = element.querySelector("#" + dialogId + "-works-sunday");
+  const lateLimitInput = element.querySelector("#" + dialogId + "-late-limit");
+  const checkoutLimitInput = element.querySelector("#" + dialogId + "-checkout-limit");
   const submit = element.querySelector('button[type="submit"]');
   const toggle = element.querySelector("[data-toggle-password]");
   const errorBox = element.querySelector("[data-error]");
@@ -439,6 +452,8 @@ function openUserDialog(context, userId) {
     const mentor = mentorInput.value.trim();
     const internshipStart = startInput.value || "";
     const internshipEnd = endInput.value || "";
+    const customLateLimit = (lateLimitInput && lateLimitInput.value) || "";
+    const customCheckoutLimit = (checkoutLimitInput && checkoutLimitInput.value) || "";
 
     if (name.length < 2) {
       showError("Nama minimal 2 karakter.");
@@ -470,6 +485,16 @@ function openUserDialog(context, userId) {
       endInput.focus();
       return;
     }
+    if (role === "intern" && customLateLimit && !/^([01]\d|2[0-3]):[0-5]\d$/.test(customLateLimit)) {
+      showError("Jam batas absen masuk harus berformat HH:MM atau dikosongkan.");
+      lateLimitInput && lateLimitInput.focus();
+      return;
+    }
+    if (role === "intern" && customCheckoutLimit && !/^([01]\d|2[0-3]):[0-5]\d$/.test(customCheckoutLimit)) {
+      showError("Jam mulai absen pulang harus berformat HH:MM atau dikosongkan.");
+      checkoutLimitInput && checkoutLimitInput.focus();
+      return;
+    }
     const policySummary = role === "intern"
       ? " Radius kantor " +
         (enforceGeofenceInput.checked ? "tetap diwajibkan" : "tidak diwajibkan") +
@@ -477,7 +502,8 @@ function openUserDialog(context, userId) {
         [worksSaturdayInput.checked ? "Sabtu" : "", worksSundayInput.checked ? "Minggu" : ""]
           .filter(Boolean)
           .join(" dan ") +
-        (worksSaturdayInput.checked || worksSundayInput.checked ? " diaktifkan." : " tidak diaktifkan.")
+        (worksSaturdayInput.checked || worksSundayInput.checked ? " diaktifkan." : " tidak diaktifkan.") +
+        " Jam absen: masuk " + (customLateLimit || "default") + ", pulang " + (customCheckoutLimit || "default") + "."
       : "";
 
     const confirmed = await confirmDialog({
@@ -530,7 +556,9 @@ function openUserDialog(context, userId) {
               p_internship_end: internshipEnd || null,
               p_enforce_geofence: enforceGeofenceInput.checked,
               p_works_saturday: worksSaturdayInput.checked,
-              p_works_sunday: worksSundayInput.checked
+              p_works_sunday: worksSundayInput.checked,
+              p_custom_late_limit: customLateLimit || null,
+              p_custom_checkout_limit: customCheckoutLimit || null
             });
           } catch (profileError) {
             profileWarning =

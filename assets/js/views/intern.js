@@ -93,10 +93,21 @@ function attendanceSnapshot() {
         String(row.user_id) === String(state.user && state.user.id) &&
         String(row.date) === today
     ) || null;
-  const checkoutSettingReady = /^([01]\d|2[0-3]):[0-5]\d$/.test(
-    settings.checkout_limit || ""
-  );
-  const checkoutLimit = checkoutSettingReady ? settings.checkout_limit : "17:00";
+  const globalLate = /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.late_limit || "")
+    ? settings.late_limit
+    : "08:15";
+  const globalCheckout = /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.checkout_limit || "")
+    ? settings.checkout_limit
+    : "17:00";
+  const userLate = /^([01]\d|2[0-3]):[0-5]\d$/.test(String((state.user && state.user.custom_late_limit) || ""))
+    ? String(state.user.custom_late_limit).slice(0, 5)
+    : "";
+  const userCheckout = /^([01]\d|2[0-3]):[0-5]\d$/.test(String((state.user && state.user.custom_checkout_limit) || ""))
+    ? String(state.user.custom_checkout_limit).slice(0, 5)
+    : "";
+  const lateLimit = userLate || globalLate;
+  const checkoutLimit = userCheckout || globalCheckout;
+  const checkoutSettingReady = Boolean(checkoutLimit);
   const timezone = settings.timezone || "Asia/Jakarta";
   const leave = approvedLeaveToday();
 
@@ -108,7 +119,7 @@ function attendanceSnapshot() {
     hasOut: Boolean(existing && existing.check_out),
     leave,
     isOnApprovedLeave: Boolean(leave),
-    lateLimit: settings.late_limit || "08:15",
+    lateLimit,
     checkoutSettingReady,
     checkoutLimit,
     timezone,
