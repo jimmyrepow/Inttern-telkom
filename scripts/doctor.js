@@ -25,7 +25,6 @@ const REQUIRED_FUNCTIONS = [
   "admin_list_suggestions",
   "admin_update_suggestion",
   "admin_delete_suggestion",
-  "app_leaderboard",
   "app_admin_achievement_stats",
   "attendance_geofence_distance",
   "require_user",

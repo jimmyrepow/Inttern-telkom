@@ -8,8 +8,8 @@ export function renderGuide(role) {
         <span class="guide-kicker"><i class="bi bi-book"></i> Panduan penggunaan</span>
         <h2>${isAdmin ? "Panduan Admin" : "Panduan Peserta Magang"}</h2>
         <p>${isAdmin
-          ? "Kelola peserta, pantau dan koreksi absensi, atur jam masuk/pulang, radius GPS, lihat peringkat, dan unduh rekap Excel."
-          : "Cara absen masuk dan pulang dengan GPS radius kantor, memakai kamera wajib, melihat riwayat, dan memantau peringkat."}</p>
+          ? "Kelola peserta, pantau dan koreksi absensi, atur jam masuk/pulang, radius GPS, dan unduh rekap Excel."
+          : "Cara absen masuk dan pulang dengan GPS radius kantor, memakai kamera wajib, dan melihat riwayat."}</p>
       </div>
       <div class="guide-hero-art" aria-hidden="true">
         <i class="bi ${isAdmin ? "bi-speedometer2" : "bi-fingerprint"}"></i>
@@ -72,7 +72,6 @@ export function renderGuide(role) {
             <li><span><strong>Admin tidak absensi</strong> &mdash; sistem tidak menyediakan fitur absensi untuk akun admin.</span></li>
             <li><span><strong>Rekap peserta hanya berisi data peserta</strong> &mdash; data absensi admin tidak tercampur dengan rekap peserta magang.</span></li>
             <li><span><strong>Statistik kehadiran hanya menghitung peserta</strong> &mdash; jumlah hadir, tepat waktu, telat, dan tidak hadir hanya dihitung dari absensi peserta magang.</span></li>
-            <li><span><strong>Leaderboard hanya untuk peserta</strong> &mdash; admin tidak memiliki posisi di peringkat peserta magang.</span></li>
           </ul>
         </section>
       </div>
@@ -109,10 +108,6 @@ export function renderGuide(role) {
             <h4>Insight harian</h4>
             <p>Kartu <strong>Insight hari ini</strong> menampilkan persentase kehadiran, perbandingan tepat waktu dan telat, serta jumlah peserta yang belum absen. Gunakan angka ini untuk memantau kehadiran dengan cepat.</p>
           </div>
-          <div>
-            <h4>Peringkat peserta</h4>
-            <p>Menu <strong>Peringkat</strong> menampilkan klasemen Kebun Magang. Poin dihitung dari hari hadir (10), tepat waktu (5), pulang lengkap (2), catatan (1), durasi kerja (1/jam, maksimal 5), streak (1 s.d. 5), dan datang paling awal (3/2/1 untuk tiga peserta pertama). Poin panen dan poin curian peserta menjadi bonus peringkat maksimal sebesar poin kehadirannya. Gunakan filter bulan atau <em>Semua waktu</em> untuk melihat periode lain.</p>
-          </div>
         </div>
       </section>
     `
@@ -134,14 +129,6 @@ export function renderGuide(role) {
           <h3><span class="guide-icon"><i class="bi bi-clock-history"></i></span> Riwayat absensi</h3>
           <p>Menu Riwayat menampilkan absensi pribadi: tanggal, jam masuk, jam pulang, status tepat waktu/telat, dan foto. Kartu insight merangkum ketepatan waktu bulan ini.</p>
           <p class="mb-0">Gunakan filter bulan untuk melihat periode tertentu, atau tombol <em>Semua</em> untuk menampilkan data terbaru. Tekan thumbnail foto untuk membuka pratinjau besar tanpa meninggalkan halaman.</p>
-        </section>
-
-        <section class="guide-card">
-          <h3><span class="guide-icon"><i class="bi bi-flower1"></i></span> Kebun Magang</h3>
-          <p>Menu <strong>Peringkat</strong> menampilkan klasemen Kebun Magang. Poin peringkat berasal dari hari hadir (<strong>10 poin</strong>), bonus tepat waktu (<strong>+5 poin</strong>), absen pulang lengkap (<strong>+2 poin</strong>), catatan harian (<strong>+1 poin</strong>), durasi kerja (<strong>+1 poin/jam</strong>, maksimal 5), streak (<strong>+1 s.d. +5 poin</strong>), dan datang paling awal (<strong>+3/+2/+1 poin</strong>). Poin panen dan poin curian menjadi bonus peringkat maksimal sebesar poin kehadiran Anda.</p>
-          <p>Buka menu <strong>Kebun</strong> untuk menanam bibit di plot. Setiap bibit punya durasi dan hasil berbeda; bibit serta plot baru terbuka saat level kebun naik. Panen memberi <strong>Poin Panen</strong> dan <strong>XP Kebun</strong>. Absen masuk memberi <strong>air</strong> untuk mempercepat panen 15 menit, sedangkan absen pulang memberi <strong>pupuk</strong> untuk menambah 20% hasil. Halaman <strong>Absen Hari Ini</strong> menampilkan pengingat untuk menanam, menyiram, memupuk, dan memanen, lengkap dengan stok air/pupuk serta jumlah plot yang perlu dirawat.</p>
-          <p>Mulai <strong>Lv. 3</strong> Anda bisa mencuri sebagian panen peserta lain yang sudah siap. Maksimal <strong>3 kali/hari</strong>, <strong>1 kali per peserta</strong>, dan <strong>1 kali per plot</strong>. Poin curian masuk ke peringkat Anda, sedangkan pemilik tetap bisa panen dengan hasil dikurangi. Kabar panen yang dicuri tampil di menu Kebun.</p>
-          <p class="mb-0">Tanaman siap panen masih aman selama setengah durasi berikutnya. Setelah itu hasilnya layu 50%, lalu kering tanpa hasil. Level kebun: Bibit, Tunas, Muda, Berbunga, Subur, lalu Rindang. Gunakan filter bulan untuk peringkat periode tertentu atau <em>Semua waktu</em> untuk akumulasi.</p>
         </section>
 
         <section class="guide-card">
@@ -194,7 +181,6 @@ export function renderGuide(role) {
             <ul class="guide-list">
               <li><i class="bi bi-check-lg"></i><span><strong>Tidak bisa absensi</strong> &mdash; tombol absen tidak tersedia untuk admin.</span></li>
               <li><i class="bi bi-check-lg"></i><span><strong>Tidak muncul di rekap peserta</strong> &mdash; data absensi admin tidak tercampur dengan data peserta.</span></li>
-              <li><i class="bi bi-check-lg"></i><span><strong>Tidak muncul di leaderboard</strong> &mdash; peringkat hanya untuk peserta magang.</span></li>
               <li><i class="bi bi-check-lg"></i><span><strong>Bisa kelola peserta</strong> &mdash; lihat, tambah, edit, nonaktifkan akun peserta.</span></li>
               <li><i class="bi bi-check-lg"></i><span><strong>Bisa koreksi absensi</strong> &mdash; edit status tepat waktu/telat, jam masuk/pulang.</span></li>
               <li><i class="bi bi-check-lg"></i><span><strong>Bisa export Excel</strong> &mdash; unduh rekap absensi lengkap.</span></li>
@@ -208,8 +194,6 @@ export function renderGuide(role) {
               <li><i class="bi bi-check-lg"></i><span><strong>Wajib absensi</strong> &mdash; absen masuk dan pulang setiap hari Senin-Jumat.</span></li>
               <li><i class="bi bi-check-lg"></i><span><strong>GPS dan foto wajib</strong> &mdash; absensi hanya bisa dilakukan di kantor dengan foto selfie.</span></li>
               <li><i class="bi bi-check-lg"></i><span><strong>Lihat riwayat pribadi</strong> &mdash; hanya melihat absensi sendiri.</span></li>
-              <li><i class="bi bi-check-lg"></i><span><strong>Lihat leaderboard</strong> &mdash; peringkat kehadiran peserta magang.</span></li>
-              <li><i class="bi bi-check-lg"></i><span><strong>Kebun Magang</strong> &mdash; fitur tambahan berbasis kehadiran.</span></li>
               <li><i class="bi bi-check-lg"></i><span><strong>Kuis Telkom Akses</strong> &mdash; 10 soal acak per sesi, maksimal 3 sesi per hari.</span></li>
               <li><i class="bi bi-check-lg"></i><span><strong>Bisa ajukan izin/koreksi</strong> &mdash; absen terlambat, izin, sakit, cuti.</span></li>
             </ul>

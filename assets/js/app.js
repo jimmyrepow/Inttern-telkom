@@ -21,8 +21,6 @@ import { renderAdmin, attachAdminEvents } from "./views/admin.js";
 import { renderIntern, attachInternEvents } from "./views/intern.js";
 import { renderAccount, attachAccountEvents } from "./views/account.js";
 import { renderSuggestions, attachSuggestionsEvents } from "./views/suggestions.js";
-import { renderLeaderboard, attachLeaderboardEvents } from "./views/leaderboard.js";
-import { renderFarm, attachFarmEvents, stopFarmTimer } from "./views/farm.js";
 import { renderQuiz, attachQuizEvents, stopQuizTimer } from "./views/quiz.js";
 import { renderLeaves, attachLeavesEvents } from "./views/leaves.js";
 import {
@@ -49,7 +47,6 @@ const NAV = {
     { id: "approvals", label: "Persetujuan", icon: "bi-check2-square" },
     { id: "announcements", label: "Pengumuman", icon: "bi-megaphone" },
     { id: "analytics", label: "Analitik", icon: "bi-graph-up-arrow" },
-    { id: "leaderboard", label: "Peringkat", icon: "bi-trophy" },
     { id: "users", label: "Peserta", icon: "bi-people" },
     { id: "logs", label: "Log Audit", icon: "bi-journal-text" },
     { id: "settings", label: "Pengaturan", icon: "bi-sliders" },
@@ -62,8 +59,6 @@ const NAV = {
     { id: "riwayat", label: "Riwayat", icon: "bi-clock-history" },
     { id: "leaves", label: "Izin & Koreksi", icon: "bi-calendar2-heart" },
     { id: "announcements", label: "Pengumuman", icon: "bi-megaphone" },
-    { id: "leaderboard", label: "Peringkat", icon: "bi-trophy" },
-    { id: "farm", label: "Kebun", icon: "bi-flower1" },
     { id: "quiz", label: "Kuis", icon: "bi-patch-question" },
     { id: "suggestions", label: "Kotak Saran", icon: "bi-chat-square-text" },
     { id: "account", label: "Akun", icon: "bi-person-gear" },
@@ -77,7 +72,6 @@ const PAGE_META = {
     approvals: { title: "Persetujuan", subtitle: "Tinjau izin, sakit, cuti, dan koreksi absensi" },
     announcements: { title: "Pengumuman", subtitle: "Kelola informasi dan agenda untuk peserta" },
     analytics: { title: "Analitik", subtitle: "Tren kehadiran dan rekap kinerja peserta" },
-    leaderboard: { title: "Peringkat", subtitle: "Klasemen kehadiran peserta magang" },
     users: { title: "Peserta", subtitle: "Kelola akun, role, profil magang, dan password" },
     logs: { title: "Log Audit", subtitle: "Riwayat aktivitas sistem dengan filter" },
     settings: { title: "Pengaturan", subtitle: "Atur jam masuk, zona waktu, dan lokasi kantor" },
@@ -90,8 +84,6 @@ const PAGE_META = {
     riwayat: { title: "Riwayat", subtitle: "Semua absensi pribadi Anda" },
     leaves: { title: "Izin & Koreksi", subtitle: "Ajukan izin, sakit, cuti, atau koreksi absensi" },
     announcements: { title: "Pengumuman", subtitle: "Informasi dan agenda terbaru dari admin" },
-    leaderboard: { title: "Peringkat", subtitle: "Klasemen kehadiran peserta magang" },
-    farm: { title: "Kebun Magang", subtitle: "Tanam, rawat, panen, dan curi panen peserta lain" },
     quiz: { title: "Kuis Telkom Akses", subtitle: "10 soal acak seputar jaringan akses dan layanan" },
     suggestions: { title: "Kotak Saran", subtitle: "Kirim masukan dan lihat balasan admin" },
     account: { title: "Akun Saya", subtitle: "Ubah nama dan password akun Anda" },
@@ -284,8 +276,6 @@ function canAutoRefresh() {
   if (
     state.ui.tab === "settings" ||
     state.ui.tab === "suggestions" ||
-    state.ui.tab === "leaderboard" ||
-    state.ui.tab === "farm" ||
     state.ui.tab === "quiz" ||
     state.ui.tab === "guide" ||
     state.ui.tab === "account" ||
@@ -479,7 +469,6 @@ function renderDashboard() {
     return;
   }
   state.page = "dashboard";
-  stopFarmTimer();
   stopQuizTimer();
   const role = roleKey();
   const isAdmin = role === "admin";
@@ -488,8 +477,6 @@ function renderDashboard() {
 
   const isAccount = state.ui.tab === "account";
   const isSuggestions = state.ui.tab === "suggestions";
-  const isLeaderboard = state.ui.tab === "leaderboard";
-  const isFarm = state.ui.tab === "farm";
   const isQuiz = state.ui.tab === "quiz";
   const isAnnouncements = state.ui.tab === "announcements";
   const isLeaves = state.ui.tab === "leaves";
@@ -497,19 +484,15 @@ function renderDashboard() {
     ? renderAccount()
     : isSuggestions
       ? renderSuggestions()
-      : isLeaderboard
-        ? renderLeaderboard()
-        : isFarm
-          ? renderFarm()
-          : isQuiz
-            ? renderQuiz()
-            : isAnnouncements
-              ? renderAnnouncements()
-              : isLeaves
-                ? renderLeaves()
-                : isAdmin
-                  ? renderAdmin()
-                  : renderIntern();
+      : isQuiz
+        ? renderQuiz()
+        : isAnnouncements
+          ? renderAnnouncements()
+          : isLeaves
+            ? renderLeaves()
+            : isAdmin
+              ? renderAdmin()
+              : renderIntern();
 
   app.innerHTML = `
     <div class="app-shell ${state.ui.sidebarOpen ? "sidebar-open" : ""}" id="app-shell">
@@ -538,10 +521,6 @@ function renderDashboard() {
   if (isAccount) attachAccountEvents({ rerender: renderDashboard, refresh: refreshData, logout });
   else if (isSuggestions)
     attachSuggestionsEvents({ rerender: renderDashboard, refresh: refreshData });
-  else if (isLeaderboard)
-    attachLeaderboardEvents({ rerender: renderDashboard, refresh: refreshData });
-  else if (isFarm)
-    attachFarmEvents({ rerender: renderDashboard, refresh: refreshData });
   else if (isQuiz)
     attachQuizEvents({ rerender: renderDashboard, refresh: refreshData });
   else if (isAnnouncements)

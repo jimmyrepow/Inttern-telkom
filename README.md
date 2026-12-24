@@ -49,7 +49,6 @@ tidak dipakai.
         achievements.js     ringkasan dan lencana kehadiran peserta + aktivitas admin
         theme.js            mode terang/gelap + preferensi sistem
         charts.js           grafik batang dan proporsi berbasis CSS
-        garden.js           tahap kebun, durasi, countdown, unlock plot
       services/
         photo.js            kamera, kompresi, upload, hapus foto
         location.js         GPS dan tampilan lokasi
@@ -70,8 +69,6 @@ tidak dipakai.
         leaves.js           pengajuan izin/sakit/cuti dan koreksi
         announcements.js    pengumuman & agenda admin/peserta
         analytics.js        analitik tren kehadiran
-        leaderboard.js      peringkat kehadiran admin dan peserta
-        farm.js             kebun: tanam, rawat, panen, curi, dan level
         suggestions.js      kotak saran admin dan peserta
         account.js          profil, avatar, pencapaian, password
         guide.js            halaman panduan penggunaan
@@ -103,6 +100,13 @@ tidak dipakai.
       0019_farm_leaderboard.sql
       0020_farm_steal.sql
       0021_weekday_only_attendance.sql
+      0022_admin_not_in_attendance.sql
+      0023_admin_edit_attendance_photos.sql
+      0023_quiz.sql
+      0024_dev_role.sql
+      0025_intern_attendance_policies.sql
+      0026_per_intern_attendance_hours.sql
+      0027_remove_farm_and_leaderboard.sql
     ```
 
 ### Aturan modularisasi
@@ -218,8 +222,8 @@ tersimpan.
 
 Migrasi `0022_admin_not_in_attendance.sql` memisahkan role admin dari data
 peserta magang: admin tidak bisa absensi (check-in/check-out ditolak), data
-absensi admin tidak muncul di rekap peserta, statistik kehadiran hanya
-menghitung peserta, dan leaderboard hanya untuk peserta magang. Admin tetap
+absensi admin tidak muncul di rekap peserta, dan statistik kehadiran hanya
+menghitung peserta. Admin tetap
 bisa melihat semua akun (termasuk admin lain) untuk keperluan manajemen,
 approved/absensi peserta, dan export Excel.
 Migrasi `0025_intern_attendance_policies.sql` menambahkan aturan absensi per
@@ -228,6 +232,11 @@ di luar daerah, serta mengaktifkan Sabtu dan/atau Minggu sebagai hari kerja.
 Secara default radius tetap diwajibkan dan akhir pekan tetap libur. Aturan ini
 diatur melalui **Peserta > Edit > Jadwal dan lokasi absensi**, lalu ditegakkan
 oleh database serta dipakai untuk status absensi dan statistik hari ini.
+Migrasi `0027_remove_farm_and_leaderboard.sql` menghapus fitur Kebun (farm) dan
+Peringkat (leaderboard) sepenuhnya: trigger `farm_grant_attendance`, semua fungsi
+`app_farm_*` dan `farm_*`, fungsi `app_leaderboard`, serta tabel `farm_steals`,
+`farm_harvests`, `farm_grants`, `farm_plots`, `farm_profiles`, dan `farm_seeds`.
+Absensi tetap berjalan karena trigger farm ikut dihapus.
 Jika koneksi dari komputer tidak tersedia, buka SQL Editor di dashboard database,
 lalu jalankan isi file migrasi terbaru yang belum diterapkan secara berurutan.
 Setelah itu muat ulang aplikasi agar RPC baru terdeteksi.
@@ -274,7 +283,7 @@ npm run doctor
 
 Yang diperiksa: koneksi PostgreSQL, tabel utama, bucket `attendance-photos`,
 RPC penting (`app_login`, `app_bootstrap`, `app_check_in`, `app_check_out`,
-`app_leaderboard`, `admin_reset_password`, `app_update_profile`,
+`admin_reset_password`, `app_update_profile`,
 `app_change_password`, `app_update_avatar`, `app_admin_achievement_stats`), kolom password/login/avatar,
 kolom geofence absensi, setting akurasi GPS, daftar akun, serta uji login memakai
 `CHECK_LOGIN_*`. Status akhir harus `STATUS : OK`.
@@ -299,10 +308,10 @@ Alur pemakaian:
 
 1. Login dengan username dan password.
 2. Admin melihat statistik, insight kehadiran, daftar absensi berpaginasi,
-   peringkat peserta, daftar peserta dengan modal tambah/edit, pengaturan, dan
+   daftar peserta dengan modal tambah/edit, pengaturan, dan
    export Excel berisi foto.
 3. Intern melihat status hari ini, form absen masuk/pulang, GPS, selfie, insight
-   kehadiran bulanan, riwayat pribadi, peringkat, dan lencana pencapaian.
+   kehadiran bulanan, riwayat pribadi, dan lencana pencapaian.
 4. Semua pengguna dapat membuka menu **Akun** untuk mengubah nama, avatar, dan
    password sendiri.
 
@@ -321,7 +330,7 @@ token sebagai `p_token`; server memvalidasinya ke tabel `public.sessions`.
 - Layout mobile-first: tabel beralih menjadi kartu di HP, grid statistik menjadi
   3 kolom di tablet, dan desktop memakai sidebar penuh dengan konten yang
   dibatasi lebarnya.
-- Menu **Panduan** memuat langkah penggunaan sesuai peran, Kebun Magang,
+- Menu **Panduan** memuat langkah penggunaan sesuai peran,
   keamanan akun, sinkronisasi, serta solusi untuk kendala GPS, kamera, dan login.
 
 ### Panduan singkat peserta
@@ -333,17 +342,10 @@ token sebagai `p_token`; server memvalidasinya ke tabel `public.sessions`.
    **17:00**, mengikuti zona waktu aplikasi). Sebelum waktunya, tombol
    dinonaktifkan dan server juga menolak permintaan pulang lebih awal.
 4. Buka **Riwayat** untuk memeriksa catatan kehadiran milik sendiri dan melihat
-   insight ketepatan waktu per bulan, atau **Peringkat** untuk membandingkan poin
-   dan level Kebun Magang dengan peserta lain. Halaman **Absen Hari Ini** juga
-   menampilkan pengingat kebun beserta stok air/pupuk dan tanaman siap panen.
-5. Buka **Kebun** untuk menanam bibit di plot, menyiram dengan air dari absen
-   masuk, memberi pupuk dari absen pulang, lalu memanen saat siap. Panen memberi
-   Poin Panen dan XP; bibit serta plot baru terbuka saat level naik. Mulai Lv. 3
-   Anda bisa mencuri sebagian panen peserta lain (maksimal 3 kali/hari); poin
-   curian masuk peringkat dan pemilik tetap bisa panen dengan hasil berkurang.
-6. Buka **Kotak Saran** untuk mengirim masukan berkategori dan melihat status
+   insight ketepatan waktu per bulan.
+5. Buka **Kotak Saran** untuk mengirim masukan berkategori dan melihat status
    serta balasan admin.
-7. Buka **Akun** untuk mengganti nama, memilih avatar emoji/warna, melihat
+6. Buka **Akun** untuk mengganti nama, memilih avatar emoji/warna, melihat
    lencana pencapaian, atau mengganti password. Isi password lama, password baru,
    dan konfirmasi; indikator kekuatan password membantu memilih password yang
    aman. Jika lupa password lama, minta admin melakukan reset.
@@ -352,7 +354,7 @@ token sebagai `p_token`; server memvalidasinya ke tabel `public.sessions`.
 
 Admin adalah pembina/pendamping peserta magang, **bukan peserta itu sendiri**.
 Oleh karena itu admin **tidak memiliki fitur absensi** dan tidak muncul di rekap
-peserta, statistik kehadiran, maupun leaderboard.
+peserta maupun statistik kehadiran.
 
 1. Buka **Peserta** lalu tekan **Tambah peserta** untuk membuka modal akun.
    Gunakan pencarian, filter role, dan pagination untuk menemukan akun; tombol
@@ -362,14 +364,9 @@ peserta, statistik kehadiran, maupun leaderboard.
 3. Buka **Pengaturan** untuk mengatur batas telat masuk, jam mulai absen pulang,
    zona waktu, lokasi/radius kantor, dan akurasi GPS maksimal. Jam pulang default
    **17:00** dan dapat diubah oleh admin.
-4. Buka **Peringkat** untuk melihat klasemen Kebun Maggan; gunakan filter bulan
-   atau **Semua waktu**. Poin: hadir 10, tepat waktu +5, pulang lengkap +2,
-   catatan +1, durasi +1/jam (maks 5), streak +1 s.d. +5, datang awal +3/+2/+1.
-   Poin panen dan poin curian peserta menjadi bonus peringkat maksimal sebesar
-   poin kehadiran. Curi panen terbuka di Lv. 3 dan dibatasi 3 kali/hari.
-5. Buka **Kotak Saran** untuk membaca masukan peserta, membalas, mengubah status,
+4. Buka **Kotak Saran** untuk membaca masukan peserta, membalas, mengubah status,
    atau menghapus saran.
-6. Buka **Panduan** kapan saja untuk langkah rinci dan pemecahan masalah.
+5. Buka **Panduan** kapan saja untuk langkah rinci dan pemecahan masalah.
 
 ## 8. Password dan akun
 
@@ -413,16 +410,11 @@ peserta, statistik kehadiran, maupun leaderboard.
   - Hapus satu absensi, hapus seluruh absensi peserta, hapus akun.
   - Pengaturan nama aplikasi, batas telat, jam mulai pulang, zona waktu, kantor,
     radius, dan akurasi GPS maksimal.
-  - Peringkat Kebun Magang per bulan atau semua waktu dengan poin hadir, tepat
-    waktu, pulang lengkap, catatan, durasi kerja, streak, datang awal, serta
-    bonus poin panen dan curian.
   - Kotak saran: ringkasan status, pencarian, filter, balasan admin, dan hapus.
   - Export Excel (Absensi dengan foto tertanam, Akun, Izin, Koreksi, Pengumuman,
     Pengaturan, Log).
 - Dashboard intern:
   - Absen masuk dan pulang.
-  - Pengingat kebun di halaman absen: tanam, siram, pupuk, panen, stok air/pupuk,
-    dan jumlah plot yang perlu dirawat.
   - Absen pulang dikunci sebelum jam yang ditetapkan dan dicek kembali oleh database.
   - Ambil GPS dan tampilkan akurasi.
   - Kamera browser atau upload foto; foto dikompres ke JPEG.
@@ -432,11 +424,6 @@ peserta, statistik kehadiran, maupun leaderboard.
   - Pengajuan izin, sakit, cuti, dan koreksi absensi dengan riwayat status.
   - Pengumuman dan agenda terbaru dari admin.
   - Insight kehadiran per bulan dan filter bulan pada riwayat.
-  - Peringkat Kebun Magang dengan level, tahap tanaman, misi harian, bonus panen,
-    dan penanda posisi sendiri.
-  - Kebun interaktif: 7 jenis bibit dengan durasi berbeda, hingga 5 plot, level
-    XP, air/pupuk dari absensi, panen normal/layu, pembukaan bibit/plot, dan curi
-    panen dengan kuota harian serta kabar kebun.
   - Kotak saran dengan kategori, status, dan balasan admin.
 - Menu **Akun** untuk semua pengguna:
   - Ringkasan akun: role, status, login terakhir, dan waktu password diubah.
@@ -494,7 +481,6 @@ Aplikasi ini memisahkan role **admin** (pembina/pendamping) dan **peserta magang
   data absensi peserta magang di menu Absensi admin.
 - **Tidak muncul di statistik kehadiran**: jumlah hadir, tepat waktu, telat,
   dan belum absen hanya dihitung dari absensi peserta magang.
-- **Tidak muncul di leaderboard**: peringkat hanya untuk peserta magang.
 - **Bisa kelola peserta**: melihat semua akun, menambah/edit/nonaktifkan peserta,
   reset password.
 - **Bisa koreksi absensi**: edit status tepat waktu/telat, jam masuk/pulang.
@@ -506,9 +492,8 @@ Aplikasi ini memisahkan role **admin** (pembina/pendamping) dan **peserta magang
 
 - **Wajib absensi** setiap hari kerja (Senin-Jumat) dengan GPS dan foto.
 - **Hanya melihat absensi sendiri** di riwayat dan rekap pribadi.
-- **Terlihat di leaderboard** dan rekap peserta yang dikelola admin.
+- **Terlihat di rekap peserta** yang dikelola admin.
 - **Bisa mengajukan izin/sakit/cuti/koreksi** absensi.
-- **Punya fitur Kebun Magang** berbasis kehadiran.
 
 ### Pembeda di Backend
 
@@ -517,7 +502,6 @@ Aplikasi ini memisahkan role **admin** (pembina/pendamping) dan **peserta magang
 - Fungsi `app_bootstrap` (untuk admin) memfilter attendance: hanya data
   `u.role = 'intern'` yang ditampilkan di rekap.
 - Fungsi `app_bootstrap` stats hanya menghitung absensi peserta.
-- Fungsi `app_leaderboard` sudah memfilter `where u.role = 'intern'`.
 - RPC admin (`admin_update_attendance`, `app_delete_attendance`) memakai
   `require_admin()` untuk memastikan hanya admin yang bisa melakukan aksi.
 - Frontend juga memiliki defense-in-depth: `refreshQueueCount()`,

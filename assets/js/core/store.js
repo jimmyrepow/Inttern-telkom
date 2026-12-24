@@ -48,30 +48,6 @@ export const state = {
   suggestionLoadedFor: "",
   suggestionDraft: "",
   suggestionCategory: "umum",
-  leaderboardRows: [],
-  leaderboardLoading: false,
-  leaderboardLoadingKey: "",
-  leaderboardError: "",
-  leaderboardLoadedMonth: "",
-  leaderboardGeneratedAt: "",
-  farmProfile: null,
-  farmSeeds: [],
-  farmPlots: [],
-  farmRecentSteals: [],
-  farmServerNow: "",
-  farmServerOffset: 0,
-  farmLoading: false,
-  farmError: "",
-  farmLoadedFor: "",
-  farmTick: null,
-  farmSelectedPlot: 0,
-  farmAction: "",
-  farmTargets: [],
-  farmTargetsInfo: null,
-  farmTargetsLoading: false,
-  farmTargetsError: "",
-  farmTargetsLoadedFor: "",
-  farmReminderTriedFor: "",
   quizProfile: null,
   quizSession: null,
   quizRecent: [],
@@ -97,7 +73,6 @@ export const state = {
     suggestionStatus: "",
     suggestionSearch: "",
     suggestionPage: 1,
-    leaderboardMonth: "",
     approvalKind: "leave",
     approvalStatus: "pending",
     approvalSearch: "",
@@ -167,31 +142,6 @@ export function resetSessionState() {
   state.suggestionLoadedFor = "";
   state.suggestionDraft = "";
   state.suggestionCategory = "umum";
-  state.leaderboardRows = [];
-  state.leaderboardLoading = false;
-  state.leaderboardLoadingKey = "";
-  state.leaderboardError = "";
-  state.leaderboardLoadedMonth = "";
-  state.leaderboardGeneratedAt = "";
-  if (state.farmTick) clearInterval(state.farmTick);
-  state.farmTick = null;
-  state.farmProfile = null;
-  state.farmSeeds = [];
-  state.farmPlots = [];
-  state.farmRecentSteals = [];
-  state.farmServerNow = "";
-  state.farmServerOffset = 0;
-  state.farmLoading = false;
-  state.farmError = "";
-  state.farmLoadedFor = "";
-  state.farmSelectedPlot = 0;
-  state.farmAction = "";
-  state.farmTargets = [];
-  state.farmTargetsInfo = null;
-  state.farmTargetsLoading = false;
-  state.farmTargetsError = "";
-  state.farmTargetsLoadedFor = "";
-  state.farmReminderTriedFor = "";
   if (state.quizTick) clearInterval(state.quizTick);
   state.quizTick = null;
   state.quizProfile = null;
@@ -217,7 +167,6 @@ export function resetSessionState() {
   state.ui.suggestionStatus = "";
   state.ui.suggestionSearch = "";
   state.ui.suggestionPage = 1;
-  state.ui.leaderboardMonth = "";
   state.ui.approvalKind = "leave";
   state.ui.approvalStatus = "pending";
   state.ui.approvalSearch = "";
