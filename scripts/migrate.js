@@ -5,6 +5,14 @@ const { connectClient } = require("./db");
 
 const migrationsDir = path.join(__dirname, "..", "supabase", "migrations");
 
+function stripBom(text) {
+  return String(text || "").replace(/^\uFEFF/, "");
+}
+
+function readMigration(name) {
+  return stripBom(fs.readFileSync(path.join(migrationsDir, name), "utf8"));
+}
+
 function checksum(text) {
   return crypto.createHash("sha256").update(text).digest("hex");
 }
@@ -36,7 +44,7 @@ async function showStatus(client) {
   const applied = new Map(rows.map((row) => [row.filename, row]));
 
   for (const name of files) {
-    const text = fs.readFileSync(path.join(migrationsDir, name), "utf8");
+    const text = readMigration(name);
     const sum = checksum(text);
     const record = applied.get(name);
     let state = "PENDING";
@@ -57,7 +65,7 @@ async function applyMigrations(client) {
   let appliedCount = 0;
 
   for (const name of files) {
-    const text = fs.readFileSync(path.join(migrationsDir, name), "utf8");
+    const text = readMigration(name);
     const sum = checksum(text);
     const existing = await client.query(
       "select checksum from public.schema_migrations where filename = $1",

@@ -31,7 +31,13 @@ export async function rpc(name, params) {
 }
 
 export function isSessionExpired(message) {
-  return /sesi|login ulang|jwt|token|not authenticated/i.test(String(message || ""));
+  const text = String(message || "");
+  if (/could not find the function|function .* does not exist|schema cache/i.test(text)) {
+    return false;
+  }
+  return /sesi tidak (valid|ditemukan)|sesi (berakhir|kedaluwarsa|habis)|silakan login ulang|jwt (expired|invalid)|invalid jwt|not authenticated/i.test(
+    text
+  );
 }
 
 export function authErrorMessage(error) {

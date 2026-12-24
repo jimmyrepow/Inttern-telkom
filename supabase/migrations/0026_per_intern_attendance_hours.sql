@@ -1,4 +1,4 @@
-﻿-- Per-intern attendance time settings (fallback to global settings when null)
+-- Per-intern attendance time settings (fallback to global settings when null)
 alter table public.users
   add column if not exists custom_late_limit time,
   add column if not exists custom_checkout_limit time;
